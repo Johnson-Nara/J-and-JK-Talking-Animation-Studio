@@ -376,10 +376,12 @@ async function startServer() {
 
       const payload = await upstream.json().catch(() => ({}));
       if (upstream.status === 401 || upstream.status === 403) {
+        const host = req.get('host') || '';
+        const isLocalHost = host.startsWith('localhost') || host.startsWith('127.0.0.1');
         res.status(503).json({
-          error:
-            `The Python FastAPI Whisper backend is not running on ${FASTAPI_URL} (another service on that port rejected the request with HTTP ${upstream.status}). ` +
-            `Speech-to-text transcription with faster-whisper requires running the local Python backend on your PC: double-click START_APP.bat (or run: cd backend && venv\\Scripts\\activate && pip install -r requirements.txt && uvicorn app.main:app --reload --host 127.0.0.1 --port 8000).`,
+          error: isLocalHost
+            ? `Another local service is occupying port 8000 (HTTP ${upstream.status}). Stop that service or run STOP_APP.bat, then double-click START_APP.bat.`
+            : `You are using the AI Studio cloud preview (${host}), which cannot run faster-whisper or reach your PC. Export/download this project to your Windows PC, double-click START_APP.bat, and open http://localhost:3000 instead.`,
         });
         return;
       }

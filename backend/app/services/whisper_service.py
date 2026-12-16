@@ -2,7 +2,7 @@ import importlib.util
 import threading
 import uuid
 from pathlib import Path
-from typing import Any
+from typing import Any, Dict, List, Optional, Tuple
 
 from app.config import (
     ALLOWED_WHISPER_MODELS,
@@ -18,7 +18,7 @@ from app.config import (
 # Reuses the already-loaded model across requests without loading multiple copies.
 _MODEL_LOCK = threading.Lock()
 _CACHED_MODEL: Any = None
-_CACHED_MODEL_KEY: tuple[str, str, str] | None = None
+_CACHED_MODEL_KEY: Optional[Tuple[str, str, str]] = None
 
 
 class WhisperUnavailableError(RuntimeError):
@@ -29,7 +29,7 @@ def is_whisper_installed() -> bool:
     return importlib.util.find_spec("faster_whisper") is not None
 
 
-def get_whisper_status() -> dict[str, Any]:
+def get_whisper_status() -> Dict[str, Any]:
     return {
         "available": is_whisper_installed(),
         "modelSize": WHISPER_MODEL_SIZE,
@@ -40,7 +40,7 @@ def get_whisper_status() -> dict[str, Any]:
     }
 
 
-def _resolve_model_size(requested: str | None) -> str:
+def _resolve_model_size(requested: Optional[str]) -> str:
     size = (requested or WHISPER_MODEL_SIZE).strip().lower()
     if size not in ALLOWED_WHISPER_MODELS:
         allowed = ", ".join(sorted(ALLOWED_WHISPER_MODELS))
@@ -85,9 +85,9 @@ def _get_or_load_model(model_size: str):
 def transcribe_audio_file(
     audio_path: Path,
     audio_id: str,
-    language_hint: str | None = None,
-    model_size: str | None = None,
-) -> dict[str, Any]:
+    language_hint: Optional[str] = None,
+    model_size: Optional[str] = None,
+) -> Dict[str, Any]:
     """
     Transcribe an extracted WAV file using faster-whisper on CPU (int8).
 
@@ -100,7 +100,7 @@ def transcribe_audio_file(
         raise FileNotFoundError(f"Audio file not found: {audio_path}")
 
     resolved_model_size = _resolve_model_size(model_size)
-    normalized_lang: str | None = None
+    normalized_lang: Optional[str] = None
     if language_hint and language_hint.strip().lower() not in {"", "auto"}:
         normalized_lang = language_hint.strip().lower()
         if normalized_lang not in {"ta", "en"}:
@@ -132,8 +132,8 @@ def transcribe_audio_file(
         else None
     )
 
-    segments: list[dict[str, Any]] = []
-    text_parts: list[str] = []
+    segments: List[Dict[str, Any]] = []
+    text_parts: List[str] = []
 
     for idx, seg in enumerate(segments_iter, start=1):
         cleaned = (seg.text or "").strip()
